@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safira Joias — Gestão de Estoque & Serviços</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --surface: #121622;
+      --surface-2: #191f30;
+      --border: #252d42;
+      --text: #eef2ff;
+      --muted: #8b95b0;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --sapphire: #3b82f6;
+      --sapphire-soft: rgba(59, 130, 246, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; overflow-x: hidden; }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #36415e; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 250px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 24px 16px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 8px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8, #d4af37);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand span { font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: 1.2px; display: block; }
+
+    .nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--surface-2); color: var(--text); }
+    .nav-btn.active {
+      background: var(--sapphire-soft);
+      color: #fff;
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+    .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    .api-status {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.offline { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    /* MAIN */
+    .main {
+      margin-left: 250px;
+      flex: 1;
+      padding: 28px 32px;
+      max-width: calc(100vw - 250px);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .topbar h2 { font-size: 24px; font-weight: 700; }
+    .topbar p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .topbar-actions { display: flex; gap: 10px; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #232b42; }
+    .btn-gold {
+      background: linear-gradient(135deg, #d4af37, #b88f1d);
+      color: #0b0d14;
+      border: none;
+    }
+    .btn-gold:hover { filter: brightness(1.08); }
+    .btn-primary { background: var(--sapphire); color: #fff; border: none; }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-danger { background: var(--red-soft); color: var(--red); border-color: rgba(239, 68, 68, 0.3); }
+    .btn-danger:hover { background: var(--red); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-icon { padding: 6px 8px; }
+
+    /* VIEWS */
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent, var(--sapphire));
+      opacity: 0.85;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600; }
+    .kpi-value { font-size: 26px; font-weight: 700; margin: 10px 0 4px; color: #fff; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* PANELS */
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; margin-bottom: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    @media (max-width: 1050px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .panel-title { font-size: 15px; font-weight: 600; }
+
+    /* BAR CHART */
+    .bar-list { display: flex; flex-direction: column; gap: 14px; }
+    .bar-row-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .bar-track { height: 9px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--sapphire), var(--gold)); border-radius: 99px; transition: width 0.4s ease; }
+
+    /* FILTERS BAR */
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 240px;
+      position: relative;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+    }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 7px 13px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill:hover { color: var(--text); }
+    .pill.active { background: var(--gold-soft); color: var(--gold); border-color: rgba(212, 175, 55, 0.45); }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th {
+      text-align: left;
+      padding: 12px 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 13px 10px; border-bottom: 1px solid rgba(37, 45, 66, 0.55); vertical-align: middle; }
+    tbody tr { transition: background 0.12s; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    .clickable { cursor: pointer; }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b-gold { background: var(--gold-soft); color: var(--gold); }
+    .b-blue { background: var(--sapphire-soft); color: #60a5fa; }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+    .b-muted { background: var(--surface-2); color: var(--muted); }
+
+    /* STEPPER */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .stepper button {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .stepper button:hover { background: #26304a; }
+    .stepper span { min-width: 30px; text-align: center; font-weight: 700; font-size: 13px; }
+
+    /* FORMS & INPUTS */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-full { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field input, .field select, .field textarea {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--gold); }
+
+    .margin-preview {
+      grid-column: 1 / -1;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      animation: fadeIn 0.18s ease;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-header h3 { font-size: 18px; }
+    .close-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+    .close-btn:hover { color: #fff; }
+
+    /* DETAIL SPEC GRID */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .spec-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .spec-box small { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .spec-box strong { display: block; font-size: 15px; margin-top: 4px; color: #fff; }
+
+    /* CHIPS LIST */
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chip {
+      padding: 6px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+    .chip small { color: var(--muted); margin-left: 4px; }
+
+    /* EMPTY STATE */
+    .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 14px; }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green);
+      color: #fff;
+      padding: 13px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.error { border-left-color: var(--red); }
+
+    select.status-select {
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">SJ</div>
+      <div>
+        <h1>Safira Joias</h1>
+        <span>Gestão Local</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" onclick="irPara('dashboard', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" onclick="irPara('estoque', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20"/></svg>
+        Estoque de Joias
+      </button>
+      <button class="nav-btn" onclick="irPara('servicos', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        Ordens de Serviço
+      </button>
+      <button class="nav-btn" onclick="irPara('cadastros', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Tipos & Modelos
+      </button>
+    </nav>
+
+    <div class="api-status">
+      <span class="dot" id="api-dot"></span>
+      <span id="api-label">Conectado (127.0.0.1:5172)</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-subtitle">Visão geral do estoque, margem e manutenção</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" onclick="abrirModal('modal-servico')">+ Novo Serviço</button>
+        <button class="btn btn-gold" onclick="abrirModal('modal-produto')">+ Nova Joia</button>
+      </div>
+    </div>
+
+    <!-- VIEW: DASHBOARD -->
+    <section id="view-dashboard" class="view active">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Valor em Estoque por Categoria</span>
+            <span class="badge b-gold" id="dash-cat-total">0 categorias</span>
+          </div>
+          <div class="bar-list" id="chart-categorias"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Alertas de Estoque Baixo (≤ 2 un.)</span>
+            <span class="badge b-red" id="dash-low-count">0</span>
+          </div>
+          <div id="lista-estoque-baixo"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Serviços em Aberto</span>
+          <button class="btn btn-sm" onclick="irPara('servicos', document.querySelectorAll('.nav-btn')[2])">Ver todos</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Descrição</th>
+                <th>Previsão</th>
+                <th>Valor</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="dash-servicos-abertos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: ESTOQUE -->
+    <section id="view-estoque" class="view">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="busca-produto" placeholder="Buscar por nome, SKU ou material..." oninput="renderizarProdutos()" />
+          </div>
+          <div class="pills" id="filtro-categorias"></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Peça / SKU</th>
+                <th>Classificação</th>
+                <th>Material</th>
+                <th>Preço Venda</th>
+                <th>Margem</th>
+                <th>Estoque</th>
+                <th style="text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-produtos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: SERVIÇOS -->
+    <section id="view-servicos" class="view">
+      <div class="panel">
+        <div class="toolbar">
+          <div class="pills" id="filtro-status-servicos"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cliente / Telefone</th>
+                <th>Descrição do Serviço</th>
+                <th>Peça Vinculada</th>
+                <th>Valor</th>
+                <th>Previsão</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-servicos"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: CADASTROS AUXILIARES -->
+    <section id="view-cadastros" class="view">
+      <div class="grid-3">
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Tipos de Joia</span></div>
+          <div class="chip-list" id="chips-tipo-joia"></div>
+          <form id="form-tipo-joia" style="display:flex; gap:8px;">
+            <input name="nome" placeholder="Ex: Folheado, Aço Inox" required style="flex:1; padding:9px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:#fff;" />
+            <button type="submit" class="btn btn-gold">Adicionar</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Categorias (Tipo de Peça)</span></div>
+          <div class="chip-list" id="chips-categoria"></div>
+          <form id="form-categoria" style="display:flex; gap:8px;">
+            <input name="nome" placeholder="Ex: Tornozeleira, Piercing" required style="flex:1; padding:9px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:#fff;" />
+            <button type="submit" class="btn btn-gold">Adicionar</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Modelos por Categoria</span></div>
+          <div class="chip-list" id="chips-modelo"></div>
+          <form id="form-modelo" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="field">
+              <label>Categoria</label>
+              <select name="fk_tipo_produto" id="modelo-categoria" required></select>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input name="nome" placeholder="Ex: Solitário, Aliança..." required style="flex:1; padding:9px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:#fff;" />
+              <button type="submit" class="btn btn-gold">Adicionar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: NOVO PRODUTO -->
+  <div class="modal-backdrop" id="modal-produto">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Cadastrar Nova Joia</h3>
+        <button class="close-btn" onclick="fecharModal('modal-produto')">&times;</button>
+      </div>
+      <form id="form-produto" class="form-grid">
+        <div class="field form-full">
+          <label>Nome da Peça *</label>
+          <input name="nome" placeholder="Ex: Anel Solitário Ouro 18k com Zircônia" required />
+        </div>
+        <div class="field">
+          <label>SKU / Código (opcional)</label>
+          <input name="sku" placeholder="Ex: AN-001" />
+        </div>
+        <div class="field">
+          <label>Classificação *</label>
+          <select name="fk_tipo_joia" id="prod-tipo-joia" required></select>
+        </div>
+        <div class="field">
+          <label>Categoria *</label>
+          <select name="fk_tipo_produto" id="prod-categoria" required></select>
+        </div>
+        <div class="field">
+          <label>Modelo *</label>
+          <select name="fk_modelo" id="prod-modelo" required></select>
+        </div>
+        <div class="field">
+          <label>Material *</label>
+          <input name="material" placeholder="Ex: Ouro 18k, Prata 925" required />
+        </div>
+        <div class="field">
+          <label>Banho (para semijoias)</label>
+          <input name="banho" placeholder="Ex: Ouro 18k 10 milésimos" />
+        </div>
+        <div class="field">
+          <label>Valor de Custo (R$) *</label>
+          <input name="valor_custo" id="inp-custo" type="number" step="0.01" min="0" placeholder="0.00" required oninput="atualizarPreviewMargem()" />
+        </div>
+        <div class="field">
+          <label>Valor de Venda (R$) *</label>
+          <input name="valor_venda" id="inp-venda" type="number" step="0.01" min="0" placeholder="0.00" required oninput="atualizarPreviewMargem()" />
+        </div>
+
+        <div class="margin-preview" id="margin-preview">
+          <span style="color:var(--muted);">Lucro estimado por unidade:</span>
+          <strong>R$ 0,00 (0%)</strong>
+        </div>
+
+        <div class="field">
+          <label>Peso (gramas) *</label>
+          <input name="peso_gramas" type="number" step="0.01" min="0.01" placeholder="Ex: 3.5" required />
+        </div>
+        <div class="field">
+          <label>Medida / Aro (mm - opcional)</label>
+          <input name="medida_mm" type="number" step="0.1" min="0.1" placeholder="Ex: 16" />
+        </div>
+        <div class="field">
+          <label>Garantia (meses)</label>
+          <input name="garantia_meses" type="number" min="0" value="12" />
+        </div>
+        <div class="field">
+          <label>Estoque Inicial *</label>
+          <input name="quantidade_estoque" type="number" min="0" value="1" required />
+        </div>
+        <div class="field form-full">
+          <label>Observações (opcional)</label>
+          <textarea name="observacoes" rows="2" placeholder="Fornecedor, detalhes da pedra, cuidados..."></textarea>
+        </div>
+        <div class="form-full" style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+          <button type="button" class="btn" onclick="fecharModal('modal-produto')">Cancelar</button>
+          <button type="submit" class="btn btn-gold">Salvar Peça</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALHES DO PRODUTO -->
+  <div class="modal-backdrop" id="modal-detalhes">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="det-nome">Detalhes da Peça</h3>
+          <small id="det-sub" style="color:var(--muted);"></small>
+        </div>
+        <button class="close-btn" onclick="fecharModal('modal-detalhes')">&times;</button>
+      </div>
+      <div id="det-conteudo"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO SERVIÇO -->
+  <div class="modal-backdrop" id="modal-servico">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Nova Ordem de Serviço</h3>
+        <button class="close-btn" onclick="fecharModal('modal-servico')">&times;</button>
+      </div>
+      <form id="form-servico" class="form-grid">
+        <div class="field">
+          <label>Nome do Cliente *</label>
+          <input name="nome_cliente" placeholder="Ex: Maria Silva" required />
+        </div>
+        <div class="field">
+          <label>Telefone (só números, 10-15) *</label>
+          <input name="telefone_cliente" placeholder="Ex: 18999998888" required />
+        </div>
+        <div class="field form-full">
+          <label>Descrição do Serviço *</label>
+          <textarea name="descricao_servico" rows="3" placeholder="Ex: Solda em corrente de prata e polimento" required></textarea>
+        </div>
+        <div class="field">
+          <label>Valor do Serviço (R$) *</label>
+          <input name="valor_servico" type="number" step="0.01" min="0" placeholder="0.00" required />
+        </div>
+        <div class="field">
+          <label>Previsão de Entrega</label>
+          <input name="data_previsao" type="date" />
+        </div>
+        <div class="field form-full">
+          <label>Peça da Loja Vinculada (opcional)</label>
+          <select name="fk_produto" id="serv-produto"></select>
+        </div>
+        <div class="form-full" style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+          <button type="button" class="btn" onclick="fecharModal('modal-servico')">Cancelar</button>
+          <button type="submit" class="btn btn-gold">Registrar Serviço</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = "http://127.0.0.1:5172";
+    const STATUS_LIST = ["ORCAMENTO", "EM_ANDAMENTO", "CONCLUIDO", "ENTREGUE", "CANCELADO"];
+    const STATUS_LABELS = {
+      ORCAMENTO: "Orçamento",
+      EM_ANDAMENTO: "Em Andamento",
+      CONCLUIDO: "Concluído",
+      ENTREGUE: "Entregue",
+      CANCELADO: "Cancelado"
+    };
+
+    let state = {
+      filtros: { tipos_joia: [], tipos_produto: [], modelos: [] },
+      produtos: [],
+      servicos: [],
+      resumo: {},
+      catFiltro: null,
+      statusFiltro: null
+    };
+
+    const brl = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    function toast(msg, erro = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (erro ? " error" : "");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function irPara(view, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`view-${view}`).classList.add("active");
+      if (btn) btn.classList.add("active");
+
+      const titulos = {
+        dashboard: ["Dashboard", "Visão geral do estoque, margem e manutenção"],
+        estoque: ["Estoque de Joias", "Gerencie peças, preços, margens e quantidades"],
+        servicos: ["Ordens de Serviço", "Acompanhe orçamentos, consertos e entregas"],
+        cadastros: ["Tipos & Modelos", "Organize classificações, categorias e modelos"]
+      };
+      document.getElementById("page-title").textContent = titulos[view][0];
+      document.getElementById("page-subtitle").textContent = titulos[view][1];
+    }
+
+    function abrirModal(id) { document.getElementById(id).classList.add("open"); }
+    function fecharModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    document.querySelectorAll(".modal-backdrop").forEach(bg => {
+      bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("open"); });
+    });
+
+    async function api(path, options = {}) {
+      const res = await fetch(`${API}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Erro na requisição");
+      return data;
+    }
+
+    async function sincronizarTudo() {
+      try {
+        const [filtros, produtos, servicos, resumo] = await Promise.all([
+          api("/filtros"),
+          api("/produtos"),
+          api("/servicos"),
+          api("/dashboard/resumo")
+        ]);
+        state.filtros = filtros;
+        state.produtos = produtos;
+        state.servicos = servicos;
+        state.resumo = resumo;
+
+        document.getElementById("api-dot").classList.remove("offline");
+        document.getElementById("api-label").textContent = "Conectado (127.0.0.1:5172)";
+
+        renderizarFiltros();
+        renderizarDashboard();
+        renderizarProdutos();
+        renderizarServicos();
+      } catch (e) {
+        document.getElementById("api-dot").classList.add("offline");
+        document.getElementById("api-label").textContent = "API desconectada";
+        toast("Não foi possível conectar à API na porta 5172.", true);
+      }
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderizarDashboard() {
+      const r = state.resumo;
+      const lucroPotencial = (r.valor_venda_estoque || 0) - (r.custo_total_estoque || 0);
+
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="kpi" style="--accent: var(--gold);">
+          <div class="kpi-label">Valor em Estoque</div>
+          <div class="kpi-value">${brl(r.valor_venda_estoque)}</div>
+          <div class="kpi-sub">Custo: ${brl(r.custo_total_estoque)} · Lucro pot.: <strong style="color:var(--green)">${brl(lucroPotencial)}</strong></div>
+        </div>
+        <div class="kpi" style="--accent: var(--sapphire);">
+          <div class="kpi-label">Peças em Estoque</div>
+          <div class="kpi-value">${r.total_pecas_estoque || 0} un.</div>
+          <div class="kpi-sub">${r.total_produtos_ativos || 0} modelos ativos cadastrados</div>
+        </div>
+        <div class="kpi" style="--accent: var(--amber);">
+          <div class="kpi-label">Serviços Pendentes</div>
+          <div class="kpi-value">${r.servicos_pendentes || 0}</div>
+          <div class="kpi-sub">Em orçamento ou andamento</div>
+        </div>
+        <div class="kpi" style="--accent: var(--green);">
+          <div class="kpi-label">Serviços no Mês</div>
+          <div class="kpi-value">${brl(r.faturamento_servicos_mes)}</div>
+          <div class="kpi-sub">Concluídos e entregues</div>
+        </div>
+      `;
+
+      // Gráfico por categoria
+      const porCat = {};
+      state.produtos.forEach(p => {
+        porCat[p.categoria] = (porCat[p.categoria] || 0) + (p.valor_venda * p.quantidade_estoque);
+      });
+      const entries = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+      const maxVal = entries.length ? entries[0][1] : 1;
+      document.getElementById("dash-cat-total").textContent = `${entries.length} categorias`;
+      document.getElementById("chart-categorias").innerHTML = entries.length
+        ? entries.map(([cat, val]) => `
+            <div>
+              <div class="bar-row-top">
+                <strong>${cat}</strong>
+                <span style="color:var(--muted)">${brl(val)}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, (val / maxVal) * 100)}%"></div></div>
+            </div>
+          `).join("")
+        : `<div class="empty">Cadastre produtos para visualizar o gráfico.</div>`;
+
+      // Alertas de estoque baixo
+      const baixos = state.produtos.filter(p => p.quantidade_estoque <= 2);
+      document.getElementById("dash-low-count").textContent = baixos.length;
+      document.getElementById("lista-estoque-baixo").innerHTML = baixos.length
+        ? baixos.slice(0, 6).map(p => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);">
+              <div>
+                <strong style="font-size:13.5px;">${p.nome}</strong>
+                <div style="font-size:12px; color:var(--muted);">${p.categoria} · ${p.material}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge ${p.quantidade_estoque === 0 ? 'b-red' : 'b-amber'}">${p.quantidade_estoque} un.</span>
+                <button class="btn btn-sm" onclick="ajustarEstoque(${p.id_produto}, 1)">+1</button>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="empty">Nenhum produto com estoque baixo.</div>`;
+
+      // Serviços abertos
+      const abertos = state.servicos.filter(s => s.status === "ORCAMENTO" || s.status === "EM_ANDAMENTO");
+      document.getElementById("dash-servicos-abertos").innerHTML = abertos.length
+        ? abertos.slice(0, 6).map(s => `
+            <tr>
+              <td><strong>${s.nome_cliente}</strong><br><small style="color:var(--muted)">${s.telefone_cliente}</small></td>
+              <td>${s.descricao_servico}</td>
+              <td>${s.data_previsao || "-"}</td>
+              <td><strong>${brl(s.valor_servico)}</strong></td>
+              <td><span class="badge ${s.status === 'ORCAMENTO' ? 'b-amber' : 'b-blue'}">${STATUS_LABELS[s.status]}</span></td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="5" class="empty">Nenhum serviço pendente no momento.</td></tr>`;
+    }
+
+    // ==================== FILTROS & SELECTS ====================
+    function renderizarFiltros() {
+      const { tipos_joia, tipos_produto, modelos } = state.filtros;
+
+      document.getElementById("prod-tipo-joia").innerHTML =
+        tipos_joia.map(t => `<option value="${t.id_tipo_joia}">${t.nome}</option>`).join("");
+
+      const catOpts = tipos_produto.map(t => `<option value="${t.id_tipo_produto}">${t.nome}</option>`).join("");
+      document.getElementById("prod-categoria").innerHTML = catOpts;
+      document.getElementById("modelo-categoria").innerHTML = catOpts;
+      atualizarSelectModelos();
+
+      // Select de produto no modal de serviço
+      document.getElementById("serv-produto").innerHTML =
+        `<option value="">Nenhuma (peça externa do cliente)</option>` +
+        state.produtos.map(p => `<option value="${p.id_produto}">${p.nome} (${p.sku || '#' + p.id_produto})</option>`).join("");
+
+      // Pills de filtro de categoria no Estoque
+      document.getElementById("filtro-categorias").innerHTML =
+        `<button class="pill ${state.catFiltro === null ? 'active' : ''}" onclick="filtrarCategoria(null)">Todas</button>` +
+        tipos_produto.map(t => `
+          <button class="pill ${state.catFiltro === t.id_tipo_produto ? 'active' : ''}" onclick="filtrarCategoria(${t.id_tipo_produto})">${t.nome}</button>
+        `).join("");
+
+      // Chips na aba Cadastros
+      document.getElementById("chips-tipo-joia").innerHTML =
+        tipos_joia.map(t => `<span class="chip">${t.nome}</span>`).join("");
+      document.getElementById("chips-categoria").innerHTML =
+        tipos_produto.map(t => `<span class="chip">${t.nome}</span>`).join("");
+      document.getElementById("chips-modelo").innerHTML = modelos.length
+        ? modelos.map(m => {
+            const cat = tipos_produto.find(c => c.id_tipo_produto === m.fk_tipo_produto);
+            return `<span class="chip">${m.nome}<small>(${cat ? cat.nome : ''})</small></span>`;
+          }).join("")
+        : `<span style="color:var(--muted); font-size:13px;">Nenhum modelo cadastrado ainda.</span>`;
+    }
+
+    function atualizarSelectModelos() {
+      const catId = Number(document.getElementById("prod-categoria").value);
+      const filtrados = state.filtros.modelos.filter(m => m.fk_tipo_produto === catId);
+      document.getElementById("prod-modelo").innerHTML = filtrados.length
+        ? filtrados.map(m => `<option value="${m.id_modelo}">${m.nome}</option>`).join("")
+        : `<option value="">Cadastre um modelo em "Tipos & Modelos"</option>`;
+    }
+    document.getElementById("prod-categoria").addEventListener("change", atualizarSelectModelos);
+
+    function filtrarCategoria(id) {
+      state.catFiltro = id;
+      renderizarFiltros();
+      renderizarProdutos();
+    }
+
+    // ==================== PRODUTOS ====================
+    function renderizarProdutos() {
+      const q = document.getElementById("busca-produto").value.trim().toLowerCase();
+      const lista = state.produtos.filter(p => {
+        const matchCat = state.catFiltro === null || p.fk_tipo_produto === state.catFiltro;
+        const matchQ = !q || p.nome.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q) || p.material.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById("tabela-produtos").innerHTML = lista.length
+        ? lista.map(p => {
+            const lucro = p.valor_venda - p.valor_custo;
+            const margem = p.valor_venda > 0 ? Math.round((lucro / p.valor_venda) * 100) : 0;
+            return `
+              <tr>
+                <td class="clickable" onclick="abrirDetalhes(${p.id_produto})">
+                  <strong>${p.nome}</strong><br>
+                  <small style="color:var(--muted)">${p.sku || "Sem SKU"}</small>
+                </td>
+                <td>
+                  <span class="badge b-gold">${p.classificacao}</span>
+                  <div style="font-size:12px; color:var(--muted); margin-top:4px;">${p.categoria} · ${p.modelo}</div>
+                </td>
+                <td>${p.material}${p.banho ? `<br><small style="color:var(--muted)">${p.banho}</small>` : ""}</td>
+                <td><strong>${brl(p.valor_venda)}</strong><br><small style="color:var(--muted)">Custo: ${brl(p.valor_custo)}</small></td>
+                <td><span class="badge ${margem >= 40 ? 'b-green' : 'b-amber'}">${margem}%</span></td>
+                <td>
+                  <div class="stepper">
+                    <button onclick="ajustarEstoque(${p.id_produto}, -1)">−</button>
+                    <span style="color:${p.quantidade_estoque <= 2 ? 'var(--amber)' : '#fff'}">${p.quantidade_estoque}</span>
+                    <button onclick="ajustarEstoque(${p.id_produto}, 1)">+</button>
+                  </div>
+                </td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button class="btn btn-sm" onclick="abrirDetalhes(${p.id_produto})">Detalhes</button>
+                  <button class="btn btn-sm btn-danger" onclick="arquivarProduto(${p.id_produto})">Arquivar</button>
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="7" class="empty">Nenhuma joia encontrada com esses filtros.</td></tr>`;
+    }
+
+    function abrirDetalhes(id) {
+      const p = state.produtos.find(x => x.id_produto === id);
+      if (!p) return;
+      const lucro = p.valor_venda - p.valor_custo;
+      const margem = p.valor_venda > 0 ? ((lucro / p.valor_venda) * 100).toFixed(1) : 0;
+
+      document.getElementById("det-nome").textContent = p.nome;
+      document.getElementById("det-sub").textContent = `${p.classificacao} · ${p.categoria} · ${p.modelo} ${p.sku ? '· SKU: ' + p.sku : ''}`;
+      document.getElementById("det-conteudo").innerHTML = `
+        <div class="spec-grid">
+          <div class="spec-box"><small>Preço de Venda</small><strong style="color:var(--gold)">${brl(p.valor_venda)}</strong></div>
+          <div class="spec-box"><small>Custo / Lucro Unit.</small><strong>${brl(p.valor_custo)} / <span style="color:var(--green)">+${brl(lucro)} (${margem}%)</span></strong></div>
+          <div class="spec-box"><small>Material</small><strong>${p.material}</strong></div>
+          <div class="spec-box"><small>Banho / Revestimento</small><strong>${p.banho || "Não se aplica"}</strong></div>
+          <div class="spec-box"><small>Peso / Medida</small><strong>${p.peso_gramas} g ${p.medida_mm ? `· ${p.medida_mm} mm` : ""}</strong></div>
+          <div class="spec-box"><small>Garantia</small><strong>${p.garantia_meses ? p.garantia_meses + " meses" : "Sem garantia definida"}</strong></div>
+          <div class="spec-box"><small>Estoque Atual</small><strong>${p.quantidade_estoque} unidade(s)</strong></div>
+          <div class="spec-box"><small>Total em Estoque (Venda)</small><strong>${brl(p.valor_venda * p.quantidade_estoque)}</strong></div>
+        </div>
+        ${p.observacoes ? `<div class="spec-box" style="margin-bottom:16px;"><small>Observações</small><p style="margin-top:6px; font-size:13.5px; line-height:1.5;">${p.observacoes}</p></div>` : ""}
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-top:12px; border-top:1px solid var(--border);">
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" onclick="ajustarEstoque(${p.id_produto}, -1, true)">−1 Baixa</button>
+            <button class="btn btn-sm btn-primary" onclick="ajustarEstoque(${p.id_produto}, 1, true)">+1 Entrada</button>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="arquivarProduto(${p.id_produto}); fecharModal('modal-detalhes');">Arquivar Peça</button>
+        </div>
+      `;
+      abrirModal("modal-detalhes");
+    }
+
+    function atualizarPreviewMargem() {
+      const custo = Number(document.getElementById("inp-custo").value) || 0;
+      const venda = Number(document.getElementById("inp-venda").value) || 0;
+      const lucro = venda - custo;
+      const margem = venda > 0 ? ((lucro / venda) * 100).toFixed(1) : 0;
+      const cor = lucro >= 0 ? "var(--green)" : "var(--red)";
+      document.getElementById("margin-preview").innerHTML = `
+        <span style="color:var(--muted);">Lucro estimado por unidade:</span>
+        <strong style="color:${cor}">${brl(lucro)} (${margem}%)</strong>
+      `;
+    }
+
+    async function ajustarEstoque(id, delta, reabrir = false) {
+      try {
+        await api(`/produtos/${id}/estoque`, { method: "PATCH", body: JSON.stringify({ delta }) });
+        await sincronizarTudo();
+        if (reabrir) abrirDetalhes(id);
+      } catch (e) { toast(e.message, true); }
+    }
+
+    async function arquivarProduto(id) {
+      if (!confirm("Arquivar esta peça? Ela sairá do estoque ativo, mas o histórico será mantido.")) return;
+      try {
+        await api(`/produtos/${id}`, { method: "DELETE" });
+        toast("Peça arquivada com sucesso.");
+        await sincronizarTudo();
+      } catch (e) { toast(e.message, true); }
+    }
+
+    // ==================== SERVIÇOS ====================
+    function renderizarServicos() {
+      document.getElementById("filtro-status-servicos").innerHTML =
+        `<button class="pill ${state.statusFiltro === null ? 'active' : ''}" onclick="filtrarStatus(null)">Todos</button>` +
+        STATUS_LIST.map(st => `
+          <button class="pill ${state.statusFiltro === st ? 'active' : ''}" onclick="filtrarStatus('${st}')">${STATUS_LABELS[st]}</button>
+        `).join("");
+
+      const lista = state.servicos.filter(s => !state.statusFiltro || s.status === state.statusFiltro);
+      document.getElementById("tabela-servicos").innerHTML = lista.length
+        ? lista.map(s => `
+            <tr>
+              <td><strong>${s.nome_cliente}</strong><br><small style="color:var(--muted)">${s.telefone_cliente}</small></td>
+              <td>${s.descricao_servico}</td>
+              <td>${s.nome_produto ? `<span class="badge b-muted">${s.nome_produto}</span>` : `<span style="color:var(--muted)">Externa</span>`}</td>
+              <td><strong>${brl(s.valor_servico)}</strong></td>
+              <td>${s.data_previsao || "-"}</td>
+              <td>
+                <select class="status-select" onchange="mudarStatus(${s.id_servico}, this.value)">
+                  ${STATUS_LIST.map(st => `<option value="${st}" ${st === s.status ? "selected" : ""}>${STATUS_LABELS[st]}</option>`).join("")}
+                </select>
+              </td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="empty">Nenhuma ordem de serviço encontrada.</td></tr>`;
+    }
+
+    function filtrarStatus(st) {
+      state.statusFiltro = st;
+      renderizarServicos();
+    }
+
+    async function mudarStatus(id, status) {
+      try {
+        await api(`/servicos/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+        toast("Status do serviço atualizado.");
+        await sincronizarTudo();
+      } catch (e) { toast(e.message, true); }
+    }
+
+    // ==================== FORMS ====================
+    document.getElementById("form-tipo-joia").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await api("/tipos-joia", { method: "POST", body: JSON.stringify({ nome: fd.get("nome") }) });
+        e.target.reset();
+        toast("Tipo de joia adicionado!");
+        await sincronizarTudo();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    document.getElementById("form-categoria").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await api("/tipos-produto", { method: "POST", body: JSON.stringify({ nome: fd.get("nome") }) });
+        e.target.reset();
+        toast("Categoria adicionada!");
+        await sincronizarTudo();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    document.getElementById("form-modelo").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      try {
+        await api("/modelos", {
+          method: "POST",
+          body: JSON.stringify({ nome: fd.get("nome"), fk_tipo_produto: Number(fd.get("fk_tipo_produto")) })
+        });
+        e.target.reset();
+        toast("Modelo adicionado!");
+        await sincronizarTudo();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    document.getElementById("form-produto").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        nome: fd.get("nome"),
+        sku: fd.get("sku") || null,
+        observacoes: fd.get("observacoes") || null,
+        material: fd.get("material"),
+        banho: fd.get("banho") || null,
+        garantia_meses: Number(fd.get("garantia_meses") || 0),
+        valor_custo: Number(fd.get("valor_custo")),
+        valor_venda: Number(fd.get("valor_venda")),
+        peso_gramas: Number(fd.get("peso_gramas")),
+        medida_mm: fd.get("medida_mm") ? Number(fd.get("medida_mm")) : null,
+        quantidade_estoque: Number(fd.get("quantidade_estoque")),
+        fk_tipo_joia: Number(fd.get("fk_tipo_joia")),
+        fk_tipo_produto: Number(fd.get("fk_tipo_produto")),
+        fk_modelo: Number(fd.get("fk_modelo"))
+      };
+      try {
+        await api("/produtos", { method: "POST", body: JSON.stringify(payload) });
+        e.target.reset();
+        atualizarPreviewMargem();
+        fecharModal("modal-produto");
+        toast("Joia cadastrada com sucesso!");
+        await sincronizarTudo();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    document.getElementById("form-servico").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        nome_cliente: fd.get("nome_cliente"),
+        telefone_cliente: fd.get("telefone_cliente"),
+        descricao_servico: fd.get("descricao_servico"),
+        valor_servico: Number(fd.get("valor_servico")),
+        data_previsao: fd.get("data_previsao") || null,
+        fk_produto: fd.get("fk_produto") ? Number(fd.get("fk_produto")) : null
+      };
+      try {
+        await api("/servicos", { method: "POST", body: JSON.stringify(payload) });
+        e.target.reset();
+        fecharModal("modal-servico");
+        toast("Ordem de serviço registrada!");
+        await sincronizarTudo();
+      } catch (err) { toast(err.message, true); }
+    });
+
+    // INIT
+    sincronizarTudo();
+  </script>
+</body>
+</html>
